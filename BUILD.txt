@@ -1,0 +1,28 @@
+OCULUS Undertow 1.8.0 for Windows x64
+
+Extract the complete archive to a short writable path such as C:\Audio.
+Open the x64 Developer PowerShell for Visual Studio 2022 with Desktop
+development for C++, MSVC and the Windows SDK installed. Add CMake 3.22+
+and Ninja to PATH. From the extracted root directory run
+
+    .\Build.ps1
+
+The build uses the included JUCE 9.0.7 sources and builds the VST3 helper
+before the instrument. The bundle will be under
+out\OculusUndertow_artefacts\Release\VST3. Nothing is installed.
+
+Optional MSI build
+
+Install Python 3.11+ and the .NET runtime. Download these files into a
+packager folder at the root of the extracted archive.
+
+    wix.5.0.2.nupkg
+    https://api.nuget.org/v3-flatcontainer/wix/5.0.2/wix.5.0.2.nupkg
+    ui.5.0.2.nupkg
+    https://api.nuget.org/v3-flatcontainer/wixtoolset.ui.wixext/5.0.2/wixtoolset.ui.wixext.5.0.2.nupkg
+
+    python -B Package.py
+
+The script checks tool hashes, builds the installer in Package and compares
+the seven extracted files by SHA-256. Use a fresh output directory for
+each run.

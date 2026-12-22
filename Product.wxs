@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+
+  <Package Name="OCULUS $(var.Product)" Version="$(var.Version)" Manufacturer="OCULUS"
+           UpgradeCode="$(var.Upgrade)"
+           Language="1033" InstallerVersion="500" Scope="perMachine" Compressed="yes">
+    <MajorUpgrade IgnoreLanguage="yes" DowngradeErrorMessage="A newer version of OCULUS $(var.Product) is already installed."
+                  AllowSameVersionUpgrades="yes" />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+    <StandardDirectory Id="CommonFiles64Folder">
+      <Directory Id="Vst3Dir" Name="VST3">
+        <Directory Id="Bundle" Name="OCULUS $(var.Product).vst3">
+          <Directory Id="Contents" Name="Contents">
+            <Directory Id="Win64" Name="x86_64-win">
+              <Component Id="Plugin" Guid="*" Bitness="always64">
+                <File Id="Module" Source="$(var.Bundle)\Contents\x86_64-win\OCULUS $(var.Product).vst3" KeyPath="yes" />
+              </Component>
+            </Directory>
+            <Directory Id="Resources" Name="Resources">
+              <Component Id="Manifest" Guid="*" Bitness="always64">
+                <File Id="ModuleInfo" Source="$(var.Bundle)\Contents\Resources\moduleinfo.json" KeyPath="yes" />
+              </Component>
+            </Directory>
+          </Directory>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="Publisher" Name="OCULUS">
+        <Directory Id="ProductDocs" Name="$(var.Product)">
+          <Component Id="Source" Guid="*" Bitness="always64">
+            <File Id="SourceZip" Source="$(var.Work)\OCULUS $(var.Product) Source.zip" KeyPath="yes" />
+          </Component>
+          <Component Id="Notice" Guid="*" Bitness="always64">
+            <File Id="Readme" Source="$(var.Work)\README.txt" KeyPath="yes" />
+          </Component>
+          <Component Id="License" Guid="*" Bitness="always64">
+            <File Id="AGPL" Source="$(var.Project)\Plugin\LICENSE" Name="AGPL-3.0.txt" KeyPath="yes" />
+          </Component>
+          <Component Id="Juce" Guid="*" Bitness="always64">
+            <File Id="JuceLicense" Source="$(var.Juce)\LICENSE.md" Name="JUCE-LICENSE.md" KeyPath="yes" />
+          </Component>
+          <Component Id="Vst" Guid="*" Bitness="always64">
+            <File Id="VstLicense" Source="$(var.Juce)\modules\juce_audio_processors_headless\format_types\VST3_SDK\LICENSE.txt"
+                  Name="VST3-SDK-LICENSE.txt" KeyPath="yes" />
+          </Component>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+    <Feature Id="Audio" Title="OCULUS $(var.Product) VST3" Level="1" AllowAbsent="no" AllowAdvertise="no"
+             Description="Installs the stereo VST3 instrument for Windows x64, user guide, source code and licenses.">
+      <ComponentRef Id="Plugin" />
+      <ComponentRef Id="Manifest" />
+      <ComponentRef Id="Source" />
+      <ComponentRef Id="Notice" />
+      <ComponentRef Id="License" />
+      <ComponentRef Id="Juce" />
+      <ComponentRef Id="Vst" />
+    </Feature>
+    <ui:WixUI Id="WixUI_Minimal" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.Work)\License.rtf" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT"
+              Value="Open your DAW and look for OCULUS $(var.Product) under VST3 instruments. Rescan your VST3 plug-ins if necessary." />
+  </Package>
+</Wix>

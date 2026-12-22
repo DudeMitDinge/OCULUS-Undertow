@@ -1,0 +1,4 @@
+* -text
+JUCE-9.0.7/** linguist-vendored
+*.png binary
+*.bin binary

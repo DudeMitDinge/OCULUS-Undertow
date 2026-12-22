@@ -1,0 +1,30 @@
+name: Windows VST3 and MSI
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build, test, package and retest
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          & "$vs/Common7/Tools/Launch-VsDevShell.ps1" -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
+          ./Build.ps1
+          ./Test.ps1
+          New-Item -ItemType Directory packager | Out-Null
+          Invoke-WebRequest https://api.nuget.org/v3-flatcontainer/wix/5.0.2/wix.5.0.2.nupkg -OutFile packager/wix.5.0.2.nupkg
+          Invoke-WebRequest https://api.nuget.org/v3-flatcontainer/wixtoolset.ui.wixext/5.0.2/wixtoolset.ui.wixext.5.0.2.nupkg -OutFile packager/ui.5.0.2.nupkg
+          python -B Package.py
+          if ($LASTEXITCODE) { throw 'MSI verification failed' }
+          ./Test.ps1 -FromPackage
