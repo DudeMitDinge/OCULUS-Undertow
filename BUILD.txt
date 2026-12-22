@@ -26,3 +26,23 @@ packager folder at the root of the extracted archive.
 The script checks tool hashes, builds the installer in Package and compares
 the seven extracted files by SHA-256. Use a fresh output directory for
 each run.
+
+Testing from the GitHub checkout
+
+Run the following command after building the instrument in the repository.
+
+    .\Test.ps1
+
+The offline host loads the VST3, opens the editor and checks MIDI, audio,
+program selection, automation and state recall. Test renders go into out/.
+After packaging, repeat the checks on the instrument extracted from the MSI.
+
+    .\Test.ps1 -FromPackage
+
+License and notices
+
+Copyright 2026 OCULUS. Distributed under the GNU AGPL version 3 without
+warranty. See LICENSE, JUCE-9.0.7/LICENSE.md and the dependency notices.
+The VST3 SDK license is at
+JUCE-9.0.7/modules/juce_audio_processors_headless/format_types/VST3_SDK/LICENSE.txt
+VST is a trademark of Steinberg Media Technologies GmbH.
