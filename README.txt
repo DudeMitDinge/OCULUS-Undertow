@@ -1,4 +1,4 @@
-﻿OCULUS Undertow 1.8.0
+﻿OCULUS Undertow 1.8.1
 Riser and impact generator for Windows x64 | VST3 instrument
 Copyright 2026 OCULUS
 
@@ -263,7 +263,9 @@ installer does not manage personal projects, exported WAVs or presets.
 
 OCULUS Undertow is distributed under the GNU Affero General Public License,
 version 3, without warranty. See AGPL-3.0.txt for the license terms.
-OCULUS Undertow Source.zip contains the source, embedded assets, build
+The separate source ZIP for this version includes the code, assets, build
 instructions and the JUCE 9.0.7 components used for this build. See
 JUCE-LICENSE.md, VST3-SDK-LICENSE.txt and the notices in the archive.
+https://github.com/DudeMitDinge/OCULUS-Undertow/releases/download/v1.8.1-preview.1/OCULUS-Undertow-1.8.1-Windows-x64-Source.zip
+
 VST is a trademark of Steinberg Media Technologies GmbH.

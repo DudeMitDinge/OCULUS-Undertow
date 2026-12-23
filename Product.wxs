@@ -28,9 +28,6 @@
     <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="Publisher" Name="OCULUS">
         <Directory Id="ProductDocs" Name="$(var.Product)">
-          <Component Id="Source" Guid="*" Bitness="always64">
-            <File Id="SourceZip" Source="$(var.Work)\OCULUS $(var.Product) Source.zip" KeyPath="yes" />
-          </Component>
           <Component Id="Notice" Guid="*" Bitness="always64">
             <File Id="Readme" Source="$(var.Work)\README.txt" KeyPath="yes" />
           </Component>
@@ -48,10 +45,9 @@
       </Directory>
     </StandardDirectory>
     <Feature Id="Audio" Title="OCULUS $(var.Product) VST3" Level="1" AllowAbsent="no" AllowAdvertise="no"
-             Description="Installs the stereo VST3 instrument for Windows x64, user guide, source code and licenses.">
+             Description="Installs the stereo VST3 instrument for Windows x64, user guide and licenses.">
       <ComponentRef Id="Plugin" />
       <ComponentRef Id="Manifest" />
-      <ComponentRef Id="Source" />
       <ComponentRef Id="Notice" />
       <ComponentRef Id="License" />
       <ComponentRef Id="Juce" />

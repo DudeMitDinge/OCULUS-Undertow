@@ -16,7 +16,7 @@ int main(int argc,char** argv){
   AudioPluginFormatManager formats;formats.addFormat(std::make_unique<VST3PluginFormat>());
   OwnedArray<PluginDescription> types;formats.getFormat(0)->findAllTypesForFile(types,String(argv[1]));
   check(types.size()==1,"class count");auto& d=*types[0];
-  check(d.isInstrument&&d.version=="1.8.0"&&d.name=="OCULUS Undertow","metadata "+d.name+" "+d.version);
+  check(d.isInstrument&&d.version=="1.8.1"&&d.name=="OCULUS Undertow","metadata "+d.name+" "+d.version);
   String err;auto fx=formats.createPluginInstance(d,48000,256,err);
   check(fx&&fx->hasEditor()&&fx->acceptsMidi()&&fx->getTotalNumOutputChannels()==2&&fx->getTotalNumInputChannels()==0,"instrument IO "+err);
   fx->setPlayHead(&clock);fx->setNonRealtime(true);fx->prepareToPlay(48000,256);
@@ -55,7 +55,7 @@ int main(int argc,char** argv){
   set("Bubbles",.7f);set("Sub Solo",0);block(256,empty);
   fx->setStateInformation(bytes.getData(),int(bytes.getSize()));block(256,empty);
   check(abs(param("Bubbles")->getValue()-.32f)<.001f&&param("Sub Solo")->getValue()>.99f,"state recall");
-  std::cout<<"version=1.8.0 parameters="<<pc<<" programs=39 state=OK"<<std::endl;
+  std::cout<<"version=1.8.1 parameters="<<pc<<" programs=39 state=OK"<<std::endl;
   auto take=[&](String label,int key,double bpm,int num,int rate,int bs,int n,int off,bool gate,bool realtime=false,bool silent=false){
    fx->releaseResources();clock.bpm=bpm;clock.numerator=num;
    fx->setNonRealtime(!realtime);fx->prepareToPlay(rate,bs);

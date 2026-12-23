@@ -1,4 +1,4 @@
-OCULUS Undertow 1.8.0 for Windows x64
+OCULUS Undertow 1.8.1 for Windows x64
 
 Extract the complete archive to a short writable path such as C:\Audio.
 Open the x64 Developer PowerShell for Visual Studio 2022 with Desktop
@@ -24,8 +24,8 @@ packager folder at the root of the extracted archive.
     python -B Package.py
 
 The script checks tool hashes, builds the installer in Package and compares
-the seven extracted files by SHA-256. Use a fresh output directory for
-each run.
+the six extracted files by SHA-256. The matching source ZIP and SHA256SUMS.txt
+are saved alongside the MSI. Use a fresh output directory for each run.
 
 Testing from the GitHub checkout
 

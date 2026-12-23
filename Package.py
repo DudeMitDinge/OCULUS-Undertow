@@ -11,6 +11,7 @@ from tempfile import TemporaryDirectory
 import uuid
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile, ZIP_DEFLATED
+from Delivery import check, sha, publish_pair, source_info
 
 ROOT = Path(__file__).resolve().parent
 PINS = {
@@ -19,16 +20,8 @@ PINS = {
 }
 SDK = "modules/juce_audio_processors_headless/format_types/VST3_SDK/LICENSE.txt"
 
-def sha(f):
-    with f.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
-
-def check(test, why):
-    if not test:
-        raise ValueError(why)
-
 def archive(dest, doc):
-    files = [ROOT / f for f in ("BUILD.txt","Build.ps1","Package.py","Product.wxs",doc,"Release.json")]
+    files = [ROOT / f for f in ("BUILD.txt","Build.ps1","Package.py","Delivery.py","Product.wxs",doc,"Release.json")]
     files += [f for part in ("Plugin","JUCE-9.0.7") for f in (ROOT/part).rglob("*") if f.is_file()]
     entries = {}
     with ZipFile(dest,"x",compression=ZIP_DEFLATED,compresslevel=5) as z:
@@ -130,7 +123,7 @@ def build(tools, output):
         count=archive(source,doc)
         rtf(w/("License.rtf" if english else "Lizenz.rtf"),doc)
         shutil.copyfile(ROOT/doc,w/doc)
-        payload=dict(Module=bundle/module,ModuleInfo=bundle/manifest,SourceZip=source,Readme=w/doc,
+        payload=dict(Module=bundle/module,ModuleInfo=bundle/manifest,Readme=w/doc,
                      AGPL=ROOT/"Plugin/LICENSE",JuceLicense=juce/"LICENSE.md",VstLicense=juce/SDK)
         expected={k:sha(f) for k,f in payload.items()}
         args=[]
@@ -152,22 +145,21 @@ def build(tools, output):
             readme=pkg.find(".//{*}File[@Id='Readme']")
             check(readme is not None and readme.get("Name")==doc,"English documentation "+str(readme.attrib if readme is not None else None))
         check(pkg.find(".//{*}StandardDirectory[@Id='CommonFiles64Folder']/{*}Directory[@Name='VST3']/{*}Directory[@Name='"+bundle.name+"']") is not None, "VST3 path")
-        check(len(pkg.findall(".//{*}File"))==7 and pkg.find(".//{*}Dialog") is not None,"Installer UI")
+        check(len(pkg.findall(".//{*}File"))==len(payload)==6 and pkg.find(".//{*}Dialog") is not None,"Installer UI")
         out=output/"unpacked"/bundle.name
         for key, rel in [("Module",module),("ModuleInfo",manifest)]:
             (out/rel).parent.mkdir(exist_ok=True,parents=True)
             shutil.copyfile(extracted[key],out/rel)
         result=dict(name=msi.name,version=ver,upgrade=upgrade,ids=ids,files=expected,sourceEntries=count,
                     sha256=sha(w/msi.name),size=(w/msi.name).stat().st_size)
-        shutil.copyfile(w/msi.name,msi)
+        result["source"]=publish_pair(w/msi.name,source,output,checksums="SHA256SUMS.txt")
         if english:
             result["language"]="en-US"
             result["crossLanguageUpgrade"]=True
             result["upgradeRows"]=upgradeRows
-            shutil.copyfile(extracted["SourceZip"],output/(msi.stem+"-Source.zip"))
         check(sha(msi)==result["sha256"],"Copy failed")
         (output/"package.json").write_text(json.dumps(result,indent=2),encoding="utf-8")
-        print(msi.name,count,"sources, 7 verified files",flush=True)
+        print(msi.name,count,"separate sources, 6 verified installer files",flush=True)
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
