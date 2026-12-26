@@ -35,15 +35,15 @@ for cpu in arm64 x86_64; do
     echo "Testing installed plug-ins as $cpu"
     mkdir "$build/$cpu"
     cd "$build/$cpu"
-    arch "-$cpu" "$host" "$plugins/$vst" --init
-    arch "-$cpu" "$host" "AudioUnit:Synths/aumu,OcUt,Ocul" --init
-    cmp VST3.f32 AudioUnit.f32
-    shasum -a 256 VST3.f32 AudioUnit.f32
     arch "-$cpu" "$host" "$plugins/$vst" | tee check.txt
     grep -qx PASS check.txt
     cmp accel.f32 restored.f32
     cmp split.f32 splitRecall.f32
     cmp chinaHD.f32 chinaHDRecall.f32
     cmp cathedral.f32 roomRecall.f32
+    arch "-$cpu" "$host" "$plugins/$vst" --init
+    arch "-$cpu" "$host" "AudioUnit:Synths/aumu,OcUt,Ocul" --init
+    shasum -a 256 VST3.f32 AudioUnit.f32
+    cmp VST3.f32 AudioUnit.f32
     echo "$cpu passed, $(find . -name '*.f32' | wc -l) renders including the AU/VST3 pair"
 done

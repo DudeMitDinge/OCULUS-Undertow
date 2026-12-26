@@ -83,6 +83,10 @@ private:
  struct Voice{BankPtr data;double cursor=0,step=1;int part=0,key=0,ch=0,release=0;bool pair=false;float velocity=1;};
  std::array<Voice,6> voices{};
  std::atomic<int> current{firstBasic};
+ #if JUCE_MAC
+ std::atomic<int> lastAUProgram{-1};
+ #endif
+ void syncAUProgram();
  std::atomic<bool> offline{false};
  double sr=48000;
  static constexpr int taps=64,phases=256;

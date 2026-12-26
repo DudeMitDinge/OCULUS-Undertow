@@ -81,6 +81,17 @@ void Synth::set(int i,int v,bool gesture){
  a->setValueNotifyingHost(a->convertTo0to1(float(v)));
  if(gesture)a->endChangeGesture();
 }
+void Synth::syncAUProgram(){
+ #if JUCE_MAC
+ // AUBase starts with an unnamed preset (-1). JUCE publishes the active
+ // factory program to the host when it receives a program change.
+ if(wrapperType==wrapperType_AudioUnit){
+  const int programIndex=getCurrentProgram();
+  if(lastAUProgram.exchange(programIndex)!=programIndex)
+   updateHostDisplay(ChangeDetails().withProgramChanged(true));
+ }
+ #endif
+}
 void Synth::setCurrentProgram(int n){
  if(n<0||n>=programCount)return;
  bool reset=n>=firstBasic||current.load()>=firstBasic;
@@ -93,6 +104,7 @@ void Synth::setCurrentProgram(int n){
  }
  for(int i=0;i<Gain;i++)if(i!=Root)apply(i);
  apply(HitBubbles);apply(HitAir);
+ syncAUProgram();
 }
 bool Synth::importWave(File file){
  WavAudioFormat format;
@@ -127,6 +139,7 @@ void Synth::restore(const Snapshot& snap,bool gesture){
  const auto& x=snap.sound;current=x.number;
  for(int i=0;i<Count;i++)if(value(i)!=x.p[i])set(i,x.p[i],gesture);
  sample.store(x.sample);options.store(std::make_shared<const Options>(snap.options));
+ syncAUProgram();
  if(gesture)updateHostDisplay(ChangeDetails().withNonParameterStateChanged(true));
 }
 static void writeSound(MemoryOutputStream& out,const Sound& x){
@@ -261,6 +274,7 @@ void Synth::prepareToPlay(double rate,int){
  sr=rate;voices={};playing=-1;preview=-1;
  master.reset(sr,.006);master.setCurrentAndTargetValue(Decibels::decibelsToGain(double(value(Gain)),-60.));
  offline=isNonRealtime();
+ syncAUProgram();
 }
 void Synth::releaseResources(){voices={};preview=-1;playing=-1;offline=false;}
 void Synth::processBlock(AudioBuffer<float>& out,MidiBuffer& midi){

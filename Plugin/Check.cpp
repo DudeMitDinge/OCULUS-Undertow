@@ -37,11 +37,22 @@ int main(int argc,char** argv){
    for(int ch=0;ch<2;ch++)for(int j=0;j<size;j++)if(!std::isfinite(out.getSample(ch,j))||abs(out.getSample(ch,j))>1.f)throw std::runtime_error("audio range");
    return out;
   };
+  auto checkEditor=[&]{
+   for(int i=0;i<2;i++){
+    std::unique_ptr<AudioProcessorEditor> ui(fx->createEditorAndMakeActive());
+    check(ui!=nullptr,"create editor");
+    std::cout<<"GUI "<<ui->getWidth()<<"x"<<ui->getHeight()<<std::endl;
+    check(ui->getWidth()==1180&&ui->getHeight()==764,"editor size");
+    fx->editorBeingDeleted(ui.get());
+   }
+  };
   MidiBuffer empty;
  #if JUCE_MAC
   // Use fresh instances and the default tempo for a cross-format render.
   if(initTest){
    clock.bpm=120;
+   std::cout<<d.pluginFormatName<<" programs="<<fx->getNumPrograms()<<" current="<<fx->getCurrentProgram()
+            <<" parameters="<<fx->getParameters().size()<<std::endl;
    check(fx->getNumPrograms()==39&&fx->getCurrentProgram()==36,"Init program");
    check(fx->getParameters().size()>=128,"parameter count");
    block(256,empty);
@@ -63,17 +74,17 @@ int main(int argc,char** argv){
    auto file=File::getCurrentWorkingDirectory().getChildFile(d.pluginFormatName+".f32");
    check(file.replaceWithData(audio.data(),audio.size()*sizeof(float)),"init render");
    std::cout<<d.pluginFormatName<<" Init 48000 Hz 256 frames, D MIDI 38, E="<<energy<<" diff="<<stereo<<std::endl;
+   if(d.pluginFormatName=="AudioUnit")checkEditor();
+   fx->setCurrentProgram(37);
+   check(fx->getCurrentProgram()==37,"select Classic Crash");
+   fx->setCurrentProgram(36);
+   check(fx->getCurrentProgram()==36,"return to Init");
    fx->releaseResources();
    return 0;
   }
  #endif
   block(256,empty);
-  for(int i=0;i<2;i++){
-   std::unique_ptr<AudioProcessorEditor> ui(fx->createEditorIfNeeded());
-   check(ui&&ui->getWidth()==1180&&ui->getHeight()==764,"editor");
-   std::cout<<"GUI "<<ui->getWidth()<<"x"<<ui->getHeight()<<std::endl;
-   fx->editorBeingDeleted(ui.get());
-  }
+  checkEditor();
   check(fx->getNumPrograms()==39,"programs");
   std::cout<<"initial program "<<fx->getCurrentProgram()<<std::endl;
   check(fx->getCurrentProgram()==36&&param("Bubbles")->getValue()==0.f&&param("Sub")->getValue()==0.f,"Init");
