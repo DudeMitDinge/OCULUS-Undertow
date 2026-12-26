@@ -1,0 +1,40 @@
+name: macOS Universal VST3 and AU (local test only)
+on:
+  workflow_dispatch:
+  push:
+    branches: [macos/undertow]
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Build universal instrument and test host
+        run: |
+          sw_vers
+          xcodebuild -version
+          cmake --version
+          cmake -S Plugin -B out/mac -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DJUCE_DIR="$PWD/JUCE-9.0.7" -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 \
+            '-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64'
+          cmake --build out/mac --parallel 3 --target OculusUndertow_VST3 OculusUndertow_AU UndertowCheck
+      - name: Ad-hoc sign plug-ins and verify unsigned test PKG
+        run: bash macos/Package.sh
+      - name: Install on disposable runner and check AU, VST3 and MIDI audio
+        run: bash macos/Test.sh
+      - name: Upload local test package only (no Developer ID or notarization)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: OCULUS-Undertow-macOS
+          path: |
+            out/mac/package/*.pkg
+            out/mac/package/SHA256SUMS.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

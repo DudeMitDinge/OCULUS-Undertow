@@ -18,6 +18,21 @@ struct Snapshot {
  Sound sound;Options options;
  bool operator==(const Snapshot&)const=default;
 };
+// Some versions of Apple libc++ provide only the shared_ptr atomic free functions.
+#if defined(__cpp_lib_atomic_shared_ptr)
+template <typename Ptr> using AtomicPtr = std::atomic<Ptr>;
+#else
+template <typename Ptr> class AtomicPtr {
+ Ptr value;
+public:
+ explicit AtomicPtr(Ptr initial = {}) : value(std::move(initial)) {}
+ AtomicPtr(const AtomicPtr&) = delete;
+ AtomicPtr& operator=(const AtomicPtr&) = delete;
+ Ptr load() const noexcept { return std::atomic_load(&value); }
+ void store(Ptr next) noexcept { std::atomic_store(&value, std::move(next)); }
+ Ptr exchange(Ptr next) noexcept { return std::atomic_exchange(&value, std::move(next)); }
+};
+#endif
 struct History;
 class Synth final : public AudioProcessor,private Thread {
 public:
@@ -45,7 +60,7 @@ public:
  bool loadPreset(const File&);
  bool savePreset(const File&);
  void editOptions(Options);
- std::atomic<std::shared_ptr<const Options>> options{std::make_shared<Options>()};
+ AtomicPtr<std::shared_ptr<const Options>> options{std::make_shared<Options>()};
  std::atomic<unsigned> revision{0};
  std::shared_ptr<History> history;
  std::atomic<bool> exporting{false};
@@ -56,8 +71,8 @@ public:
  void set(int i,int v,bool gesture=true);
  bool importWave(File);
  void clearSample(){sample.store(nullptr);updateHostDisplay(ChangeDetails().withNonParameterStateChanged(true));}
- std::atomic<Sample> sample{};
- std::atomic<BankPtr> bank{};
+ AtomicPtr<Sample> sample{};
+ AtomicPtr<BankPtr> bank{};
  std::atomic<int> preview{-1},playing{-1};
  std::atomic<float> progress{0};
  std::atomic<double> tempo{120},beats{4};

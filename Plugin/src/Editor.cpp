@@ -53,7 +53,12 @@ struct Editor final:AudioProcessorEditor,Timer,FileDragAndDropTarget {
   areas.clear();auto b=s.bank.load();makePlot(b);auto state=s.settings();bool busy=state!=b->setup;
   auto area=[&](Box box,int id){areas.push_back({box,id});};
   auto txt=[&](Box box,String t,float sz=15,Colour col=ink,bool bold=false,int align=Justification::centred){
-   g.setColour(col);g.setFont(Font(FontOptions(bold?"Segoe UI Semibold":"Segoe UI",sz,Font::plain)));
+   g.setColour(col);
+  #if JUCE_MAC
+   g.setFont(Font(FontOptions(sz,bold?Font::bold:Font::plain)));
+  #else
+   g.setFont(Font(FontOptions(bold?"Segoe UI Semibold":"Segoe UI",sz,Font::plain)));
+  #endif
    g.drawFittedText(t,box.toNearestInt(),Justification(align),1,.8f);
   };
   auto opts=s.options.load();auto locks=effectiveLocks(*opts);

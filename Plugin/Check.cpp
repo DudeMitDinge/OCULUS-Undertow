@@ -12,8 +12,18 @@ struct Clock:AudioPlayHead{
 int main(int argc,char** argv){
  try{
   ScopedJuceInitialiser_GUI gui;
-  check(argc==2,"Pass bundle");Clock clock;
-  AudioPluginFormatManager formats;formats.addFormat(std::make_unique<VST3PluginFormat>());
+  Clock clock;
+  AudioPluginFormatManager formats;
+ #if JUCE_MAC
+  const bool initTest=argc==3&&String(argv[2])=="--init";
+  check(argc==2||initTest,"Pass VST3 path or AU identifier and optional --init");
+  if(String(argv[1]).startsWith("AudioUnit:"))
+   formats.addFormat(std::make_unique<AudioUnitPluginFormat>());
+  else
+ #else
+  check(argc==2,"Pass bundle");
+ #endif
+   formats.addFormat(std::make_unique<VST3PluginFormat>());
   OwnedArray<PluginDescription> types;formats.getFormat(0)->findAllTypesForFile(types,String(argv[1]));
   check(types.size()==1,"class count");auto& d=*types[0];
   check(d.isInstrument&&d.version=="1.8.1"&&d.name=="OCULUS Undertow","metadata "+d.name+" "+d.version);
@@ -27,7 +37,37 @@ int main(int argc,char** argv){
    for(int ch=0;ch<2;ch++)for(int j=0;j<size;j++)if(!std::isfinite(out.getSample(ch,j))||abs(out.getSample(ch,j))>1.f)throw std::runtime_error("audio range");
    return out;
   };
-  MidiBuffer empty;block(256,empty);
+  MidiBuffer empty;
+ #if JUCE_MAC
+  // Use fresh instances and the default tempo for a cross-format render.
+  if(initTest){
+   clock.bpm=120;
+   check(fx->getNumPrograms()==39&&fx->getCurrentProgram()==36,"Init program");
+   check(fx->getParameters().size()>=128,"parameter count");
+   block(256,empty);
+   std::vector<float> audio;
+   double energy=0,stereo=0;
+   for(int i=0;i<192;++i){
+    MidiBuffer notes;
+    if(i==0)notes.addEvent(MidiMessage::noteOn(1,38,(uint8)127),11);
+    if(i==2)notes.addEvent(MidiMessage::noteOff(1,38),0);
+    auto out=block(256,notes);
+    for(int j=0;j<256;++j){
+     auto l=out.getSample(0,j),r=out.getSample(1,j);
+     if(i==0&&j<11)check(l==0&&r==0,"early onset");
+     energy+=l*l+r*r;stereo+=std::abs(l-r);
+     audio.push_back(l);audio.push_back(r);
+    }
+   }
+   check(energy>1e-4&&stereo>.05,"stereo impact");
+   auto file=File::getCurrentWorkingDirectory().getChildFile(d.pluginFormatName+".f32");
+   check(file.replaceWithData(audio.data(),audio.size()*sizeof(float)),"init render");
+   std::cout<<d.pluginFormatName<<" Init 48000 Hz 256 frames, D MIDI 38, E="<<energy<<" diff="<<stereo<<std::endl;
+   fx->releaseResources();
+   return 0;
+  }
+ #endif
+  block(256,empty);
   for(int i=0;i<2;i++){
    std::unique_ptr<AudioProcessorEditor> ui(fx->createEditorIfNeeded());
    check(ui&&ui->getWidth()==1180&&ui->getHeight()==764,"editor");
